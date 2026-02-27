@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Peminjaman Barang - Google Apps Script API</title>
+    
+    <!-- Bootstrap 4 CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.5.2/css/bootstrap.css">
+    
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.10.23/css/dataTables.bootstrap4.min.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/1.6.5/css/buttons.bootstrap4.min.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4285f4 0%, #34a853 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            font-weight: 600;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        
+        .api-info {
+            background-color: #fff;
+            border-left: 4px solid #4285f4;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .api-info h3 {
+            color: #4285f4;
+            margin-bottom: 10px;
+        }
+        
+        .code-block {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+        }
+        
+        .data-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-top: 30px;
+        }
+        
+        .data-section h3 {
+            color: #4285f4;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4285f4;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .success-message {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h4 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            color: #4285f4;
+        }
+        
+        .stat-card p {
+            color: #666;
+            font-weight: 500;
+            margin: 0;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 0.9rem;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .btn-custom {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-custom:hover {
+            background-color: #3367d6;
+            color: white;
+            text-decoration: none;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .stats-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+        
+        .status-dipinjam {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-dikembalikan {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-terlambat {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-database me-2"></i> Google Apps Script API Integration</h1>
+            <p>Integrasi Data Peminjaman Barang dengan Google Spreadsheet</p>
+        </div>
+        
+        <!-- API Information -->
+        <div class="api-info">
+            <h3><i class="fas fa-code me-2"></i> Informasi API</h3>
+            <p>API ini terhubung langsung dengan Google Spreadsheet untuk membaca dan menampilkan data peminjaman barang.</p>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="fas fa-link me-2"></i> Endpoint URL:</h5>
+                    <div class="code-block" id="apiUrl">
+                        https://script.google.com/macros/s/AKfycbxvPzQFLnBcUkZZVOeiu5SLmNn57bP4wT1mg9DJ-wrP5WI-L1grOXxx2eFPLuf3yecD/exec
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5><i class="fas fa-table me-2"></i> Data Range:</h5>
+                    <div class="code-block">
+                        Spreadsheet ID: 1ilx2oKAXL88f19JARrUbJHgBrv0OQnZgajL6RUZrKMs<br>
+                        Sheet Range: Sheet1!A2:F
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <button id="testApiBtn" class="btn-custom">
+                    <i class="fas fa-plug me-1"></i> Test Koneksi API
+                </button>
+                <button id="refreshDataBtn" class="btn-custom" style="background-color: #34a853;">
+                    <i class="fas fa-sync-alt me-1"></i> Refresh Data
+                </button>
+                <button id="exportBtn" class="btn-custom" style="background-color: #fbbc05;">
+                    <i class="fas fa-download me-1"></i> Export Data
+                </button>
+            </div>
+        </div>
+        
+        <!-- Connection Status -->
+        <div id="connectionStatus"></div>
+        
+        <!-- Statistics -->
+        <div class="stats-cards" id="statsContainer" style="display: none;">
+            <div class="stat-card">
+                <h4 id="totalCount">0</h4>
+                <p>Total Data</p>
+            </div>
+            <div class="stat-card">
+                <h4 id="dipinjamCount">0</h4>
+                <p>Sedang Dipinjam</p>
+            </div>
+            <div class="stat-card">
+                <h4 id="dikembalikanCount">0</h4>
+                <p>Sudah Dikembalikan</p>
+            </div>
+            <div class="stat-card">
+                <h4 id="terlambatCount">0</h4>
+                <p>Terlambat</p>
+            </div>
+        </div>
+        
+        <!-- Data Table Section -->
+        <div class="data-section">
+            <h3><i class="fas fa-table me-2"></i> Data Peminjaman Barang</h3>
+            
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="loading">
+                <div class="loading-spinner"></div>
+                <p>Memuat data dari Google Spreadsheet...</p>
+            </div>
+            
+            <!-- Error Message -->
+            <div id="errorMessage" class="error-message" style="display: none;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="errorText">Gagal memuat data dari API.</span>
+            </div>
+            
+            <!-- Success Message -->
+            <div id="successMessage" class="success-message" style="display: none;">
+                <i class="fas fa-check-circle me-2"></i>
+                <span id="successText">Data berhasil dimuat!</span>
+            </div>
+            
+            <!-- Data Table -->
+            <table id="data-table" class="table table-striped table-bordered" style="width:100%; display: none;">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Peminjam</th>
+                        <th>Kelas</th>
+                        <th>Jenis Barang</th>
+                        <th>Tanggal Peminjaman</th>
+                        <th>Tanggal Pengembalian</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Data akan diisi oleh JavaScript -->
+                </tbody>
+            </table>
+            
+            <!-- No Data Message -->
+            <div id="noDataMessage" class="text-center py-5" style="display: none;">
+                <i class="fas fa-database fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">Tidak Ada Data</h4>
+                <p class="text-muted">Belum ada data peminjaman yang tercatat di spreadsheet.</p>
+            </div>
+        </div>
+        
+        <!-- API Documentation -->
+        <div class="data-section mt-4">
+            <h3><i class="fas fa-book me-2"></i> Dokumentasi API</h3>
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Code.gs (Backend)</h5>
+                    <div class="code-block">
+function doGet() {<br>
+&nbsp;&nbsp;return HtmlService.createTemplateFromFile('Index').evaluate();<br>
+}<br><br>
+function getData() {<br>
+&nbsp;&nbsp;var spreadSheetId = "SPREADSHEET_ID";<br>
+&nbsp;&nbsp;var dataRange = "Sheet1!A2:F";<br>
+&nbsp;&nbsp;var range = Sheets.Spreadsheets.Values.get(spreadSheetId, dataRange);<br>
+&nbsp;&nbsp;return range.values;<br>
+}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5>JavaScript (Frontend)</h5>
+                    <div class="code-block">
+google.script.run<br>
+&nbsp;&nbsp;.withSuccessHandler(showData)<br>
+&nbsp;&nbsp;.getData();<br><br>
+function showData(dataArray) {<br>
+&nbsp;&nbsp;$('#data-table').DataTable({<br>
+&nbsp;&nbsp;&nbsp;&nbsp;data: dataArray,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;columns: [...]<br>
+&nbsp;&nbsp;});<br>
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p><i class="fas fa-code me-1"></i> Dibangun dengan Google Apps Script API & DataTables</p>
+            <p>Data terakhir diperbarui: <span id="lastUpdated">-</span></p>
+        </div>
+    </div>
+    
+    <!-- JavaScript Libraries -->
+    <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+    <script src="https://cdn.datatables.net/1.10.23/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.10.23/js/dataTables.bootstrap4.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/1.6.5/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/1.6.5/js/buttons.bootstrap4.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/1.6.5/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/1.6.5/js/buttons.print.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        // URL Google Apps Script Web App
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxvPzQFLnBcUkZZVOeiu5SLmNn57bP4wT1mg9DJ-wrP5WI-L1grOXxx2eFPLuf3yecD/exec";
+        
+        // Variabel untuk DataTable
+        let dataTable = null;
+        
+        // Fungsi untuk test koneksi API
+        async function testApiConnection() {
+            const statusContainer = document.getElementById('connectionStatus');
+            statusContainer.innerHTML = '<div class="loading"><div class="loading-spinner"></div><p>Menguji koneksi ke API...</p></div>';
+            
+            try {
+                const response = await fetch(WEB_APP_URL);
+                
+                if (response.ok) {
+                    statusContainer.innerHTML = '<div class="success-message"><i class="fas fa-check-circle me-2"></i> Koneksi API berhasil! Web App dapat diakses.</div>';
+                    return true;
+                } else {
+                    throw new Error(`HTTP Error: ${response.status}`);
+                }
+            } catch (error) {
+                statusContainer.innerHTML = `<div class="error-message"><i class="fas fa-exclamation-triangle me-2"></i> Gagal terhubung ke API: ${error.message}</div>`;
+                return false;
+            }
+        }
+        
+        // Fungsi untuk memuat data dari Google Apps Script
+        async function loadData() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const errorMessage = document.getElementById('errorMessage');
+            const successMessage = document.getElementById('successMessage');
+            const tableElement = document.getElementById('data-table');
+            const noDataMessage = document.getElementById('noDataMessage');
+            const statsContainer = document.getElementById('statsContainer');
+            
+            // Reset tampilan
+            loadingIndicator.style.display = 'block';
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+            tableElement.style.display = 'none';
+            noDataMessage.style.display = 'none';
+            statsContainer.style.display = 'none';
+            
+            // Hancurkan DataTable jika sudah ada
+            if (dataTable) {
+                dataTable.destroy();
+                dataTable = null;
+            }
+            
+            try {
+                // Fetch data dari Google Apps Script Web App
+                const response = await fetch(WEB_APP_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                
+                // Parse HTML response
+                const htmlText = await response.text();
+                
+                // Ekstrak data dari HTML (cari tabel data)
+                const parser = new DOMParser();
+                const htmlDoc = parser.parseFromString(htmlText, 'text/html');
+                const dataTableElement = htmlDoc.querySelector('#data-table');
+                
+                if (!dataTableElement) {
+                    throw new Error('Tabel data tidak ditemukan dalam respons');
+                }
+                
+                // Ambil data dari tabel
+                const tableRows = dataTableElement.querySelectorAll('tbody tr');
+                const dataArray = [];
+                
+                tableRows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    if (cells.length >= 6) {
+                        dataArray.push([
+                            cells[0]?.textContent || '',
+                            cells[1]?.textContent || '',
+                            cells[2]?.textContent || '',
+                            cells[3]?.textContent || '',
+                            cells[4]?.textContent || '',
+                            cells[5]?.textContent || ''
+                        ]);
+                    }
+                });
+                
+                // Tampilkan pesan sukses
+                successMessage.style.display = 'block';
+                document.getElementById('successText').textContent = 
+                    `Berhasil memuat ${dataArray.length} data dari spreadsheet`;
+                
+                if (dataArray.length === 0) {
+                    // Tidak ada data
+                    loadingIndicator.style.display = 'none';
+                    noDataMessage.style.display = 'block';
+                    return;
+                }
+                
+                // Hitung statistik
+                calculateStatistics(dataArray);
+                statsContainer.style.display = 'grid';
+                
+                // Inisialisasi DataTable
+                loadingIndicator.style.display = 'none';
+                tableElement.style.display = 'table';
+                
+                // Isi tabel dengan data
+                const tableBody = document.querySelector('#data-table tbody');
+                tableBody.innerHTML = '';
+                
+                dataArray.forEach((row, index) => {
+                    const status = row[5] || 'Barang sedang dipinjam';
+                    let statusClass = 'status-dipinjam';
+                    
+                    if (status === 'Barang sudah dikembalikan') {
+                        statusClass = 'status-dikembalikan';
+                    } else if (status === 'Terlambat mengembalikan') {
+                        statusClass = 'status-terlambat';
+                    }
+                    
+                    const tableRow = document.createElement('tr');
+                    tableRow.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${row[0]}</td>
+                        <td>${row[1]}</td>
+                        <td>${row[2]}</td>
+                        <td>${formatDate(row[3])}</td>
+                        <td>${formatDate(row[4])}</td>
+                        <td><span class="status-badge ${statusClass}">${status}</span></td>
+                    `;
+                    tableBody.appendChild(tableRow);
+                });
+                
+                // Inisialisasi DataTable dengan fitur tambahan
+                dataTable = $('#data-table').DataTable({
+                    pageLength: 10,
+                    lengthMenu: [5, 10, 25, 50, 100],
+                    responsive: true,
+                    language: {
+                        url: '//cdn.datatables.net/plug-ins/1.10.23/i18n/Indonesian.json'
+                    },
+                    dom: 'Bfrtip',
+                    buttons: [
+                        {
+                            extend: 'copy',
+                            text: '<i class="fas fa-copy me-1"></i> Copy',
+                            className: 'btn btn-sm btn-outline-secondary'
+                        },
+                        {
+                            extend: 'excel',
+                            text: '<i class="fas fa-file-excel me-1"></i> Excel',
+                            className: 'btn btn-sm btn-outline-success'
+                        },
+                        {
+                            extend: 'pdf',
+                            text: '<i class="fas fa-file-pdf me-1"></i> PDF',
+                            className: 'btn btn-sm btn-outline-danger'
+                        },
+                        {
+                            extend: 'print',
+                            text: '<i class="fas fa-print me-1"></i> Print',
+                            className: 'btn btn-sm btn-outline-info'
+                        }
+                    ]
+                });
+                
+                // Update waktu terakhir diperbarui
+                const now = new Date();
+                const options = { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                };
+                document.getElementById('lastUpdated').textContent = 
+                    now.toLocaleDateString('id-ID', options);
+                    
+            } catch (error) {
+                console.error('Error loading data:', error);
+                
+                loadingIndicator.style.display = 'none';
+                errorMessage.style.display = 'block';
+                document.getElementById('errorText').textContent = 
+                    `Gagal memuat data: ${error.message}`;
+            }
+        }
+        
+        // Fungsi untuk menghitung statistik
+        function calculateStatistics(dataArray) {
+            let dipinjam = 0;
+            let dikembalikan = 0;
+            let terlambat = 0;
+            
+            dataArray.forEach(row => {
+                const status = row[5] || '';
+                if (status === 'Barang sedang dipinjam') dipinjam++;
+                else if (status === 'Barang sudah dikembalikan') dikembalikan++;
+                else if (status === 'Terlambat mengembalikan') terlambat++;
+            });
+            
+            document.getElementById('totalCount').textContent = dataArray.length;
+            document.getElementById('dipinjamCount').textContent = dipinjam;
+            document.getElementById('dikembalikanCount').textContent = dikembalikan;
+            document.getElementById('terlambatCount').textContent = terlambat;
+        }
+        
+        // Fungsi untuk format tanggal
+        function formatDate(dateString) {
+            if (!dateString || dateString.trim() === '') return '-';
+            
+            try {
+                // Coba parsing berbagai format tanggal
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) {
+                    return dateString; // Kembalikan as-is jika tidak valid
+                }
+                
+                const options = { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                };
+                return date.toLocaleDateString('id-ID', options);
+            } catch (e) {
+                return dateString;
+            }
+        }
+        
+        // Fungsi untuk export data
+        function exportData() {
+            if (dataTable) {
+                dataTable.button('.buttons-excel').trigger();
+            } else {
+                alert('Data belum dimuat. Silakan refresh data terlebih dahulu.');
+            }
+        }
+        
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load data saat halaman dimuat
+            loadData();
+            
+            // Setup button event listeners
+            document.getElementById('testApiBtn').addEventListener('click', testApiConnection);
+            
+            document.getElementById('refreshDataBtn').addEventListener('click', function() {
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Memuat...';
+                loadData();
+                setTimeout(() => {
+                    this.innerHTML = '<i class="fas fa-sync-alt me-1"></i> Refresh Data';
+                }, 1000);
+            });
+            
+            document.getElementById('exportBtn').addEventListener('click', exportData);
+            
+            // Auto-refresh setiap 60 detik
+            setInterval(loadData, 60000);
+        });
+    </script>
+</body>
+</html>
